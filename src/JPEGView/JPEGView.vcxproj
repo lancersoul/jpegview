@@ -355,6 +355,7 @@
     <ClCompile Include="TiltCorrectionPanelCtl.cpp" />
     <ClCompile Include="TJPEGWrapper.cpp" />
     <ClCompile Include="TransformPanel.cpp" />
+    <ClCompile Include="VectorWrapper.cpp" />
     <ClCompile Include="TransformPanelCtl.cpp" />
     <ClCompile Include="UserCommand.cpp" />
     <ClCompile Include="WEBPWrapper.cpp" />
@@ -449,6 +450,9 @@
     <ClInclude Include="TransformPanel.h" />
     <ClInclude Include="TransformPanelCtl.h" />
     <ClInclude Include="UserCommand.h" />
+    <ClInclude Include="VectorWrapper.h" />
+    <ClInclude Include="nanosvg\nanosvg.h" />
+    <ClInclude Include="nanosvg\nanosvgrast.h" />
     <ClInclude Include="WEBPWrapper.h" />
     <ClInclude Include="WorkThread.h" />
     <ClInclude Include="XMMImage.h" />

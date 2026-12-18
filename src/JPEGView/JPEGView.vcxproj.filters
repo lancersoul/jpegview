@@ -291,6 +291,9 @@
     <ClCompile Include="RAWWrapper.cpp">
       <Filter>Source Files\Image Types</Filter>
     </ClCompile>
+    <ClCompile Include="VectorWrapper.cpp">
+      <Filter>Source Files\Image Types</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BasicProcessing.h">
@@ -561,6 +564,15 @@
       <Filter>Header Files\Image Types</Filter>
     </ClInclude>
     <ClInclude Include="RAWWrapper.h">
+      <Filter>Header Files\Image Types</Filter>
+    </ClInclude>
+    <ClInclude Include="VectorWrapper.h">
+      <Filter>Header Files\Image Types</Filter>
+    </ClInclude>
+    <ClInclude Include="nanosvg\nanosvg.h">
+      <Filter>Header Files\Image Types</Filter>
+    </ClInclude>
+    <ClInclude Include="nanosvg\nanosvgrast.h">
       <Filter>Header Files\Image Types</Filter>
     </ClInclude>
   </ItemGroup>
