@@ -63,7 +63,7 @@ void CImageProcPanelCtl::SetVisible(bool bVisible) {
 
 void CImageProcPanelCtl::AfterNewImageLoaded() {
 	ShowHideSaveDBButtons();
-	m_pImageProcPanel->GetBtnUnsharpMask()->SetShow(CurrentImage() != NULL);
+	m_pImageProcPanel->GetBtnUnsharpMask()->SetShow(CurrentImage() != NULL && !CurrentImage()->IsReadOnly());
 	if (CurrentImage() != NULL && !CurrentImage()->IsClipboardImage() && !m_pMainDlg->IsInMovieMode()) {
 		m_pImageProcPanel->GetTextParamDB()->SetShow(true);
 		m_pImageProcPanel->GetTextRename()->SetShow(true);
@@ -230,7 +230,10 @@ bool CImageProcPanelCtl::RenameCurrentFile(LPCTSTR sNewFileTitle) {
 }
 
 void CImageProcPanelCtl::OnUnsharpMask(void* pContext, int nParameter, CButtonCtrl & sender) {
-	((CImageProcPanelCtl*)pContext)->m_pMainDlg->GetUnsharpMaskPanelCtl()->SetVisible(true);
+	CImageProcPanelCtl* pThis = (CImageProcPanelCtl*)pContext;
+	if (pThis->CurrentImage() != NULL && !pThis->CurrentImage()->IsReadOnly()) {
+		pThis->m_pMainDlg->GetUnsharpMaskPanelCtl()->SetVisible(true);
+	}
 }
 
 bool CImageProcPanelCtl::OnRenameFile(void* pContext, CTextCtrl & sender, LPCTSTR sChangedText) {

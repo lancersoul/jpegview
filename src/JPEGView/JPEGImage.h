@@ -6,6 +6,7 @@ class CHistogram;
 class CLocalDensityCorr;
 class CEXIFReader;
 class CRawMetadata;
+class CVectorImage;
 enum TJSAMP;
 
 // Represents a rectangle to dim out in the image
@@ -32,9 +33,12 @@ public:
 	// The pLDC object is used internally only for thumbnail image creation to avoid duplication. In all other situations,
 	// its value must be NULL.
 	// If RAW metadata is specified, ownership of this memory is transferred to this class.
+	// If a vector image source is specified, ownership is transferred to this class and
+	// the image is re-rendered from it at the requested resolution instead of resampling pPixels.
 	CJPEGImage(int nWidth, int nHeight, void* pPixels, void* pEXIFData, int nChannels, 
 		__int64 nJPEGHash, EImageFormat eImageFormat, bool bIsAnimation, int nFrameIndex, int nNumberOfFrames, int nFrameTimeMs,
-		CLocalDensityCorr* pLDC = NULL, bool bIsThumbnailImage = false, CRawMetadata* pRawMetadata = NULL);
+		CLocalDensityCorr* pLDC = NULL, bool bIsThumbnailImage = false, CRawMetadata* pRawMetadata = NULL,
+		CVectorImage* pVectorImage = NULL);
 	~CJPEGImage(void);
 
 	// Gets resampled and processed 32 bpp DIB image (up or downsampled).
@@ -308,6 +312,11 @@ public:
 	// Gets if this image was created by pasting from clipboard
 	bool IsClipboardImage() const { return m_eImageFormat == IF_CLIPBOARD; }
 
+	// Vector images are rendered on demand from their source and are read-only:
+	// they cannot be edited or saved.
+	bool IsVectorImage() const { return m_pVectorImage != NULL; }
+	bool IsReadOnly() const { return m_pVectorImage != NULL; }
+
 	// Gets if the rotation is given by EXIF data
 	bool IsRotationByEXIF() const { return m_bRotationByEXIF; }
 
@@ -351,6 +360,7 @@ private:
 	void* m_pOrigPixels;
 	void* m_pEXIFData;
 	CRawMetadata* m_pRawMetadata;
+	CVectorImage* m_pVectorImage;
 	int m_nEXIFSize;
 	CEXIFReader* m_pEXIFReader;
 	CString m_sJPEGComment;

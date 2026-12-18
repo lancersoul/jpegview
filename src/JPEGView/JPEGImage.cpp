@@ -9,6 +9,7 @@
 #include "ParameterDB.h"
 #include "EXIFReader.h"
 #include "RawMetadata.h"
+#include "VectorWrapper.h"
 #include "MaxImageDef.h"
 #include "libjpeg-turbo\include\turbojpeg.h"
 #include <math.h>
@@ -64,10 +65,11 @@ static CBasicProcessing::SIMDArchitecture ToSIMDArchitecture(Helpers::CPUType cp
 
 CJPEGImage::CJPEGImage(int nWidth, int nHeight, void* pPixels, void* pEXIFData, int nChannels, __int64 nJPEGHash,
 					   EImageFormat eImageFormat, bool bIsAnimation, int nFrameIndex, int nNumberOfFrames, int nFrameTimeMs,
-					   CLocalDensityCorr* pLDC, bool bIsThumbnailImage, CRawMetadata* pRawMetadata)
+					   CLocalDensityCorr* pLDC, bool bIsThumbnailImage, CRawMetadata* pRawMetadata, CVectorImage* pVectorImage)
 	: m_rotationParams{ 0 },
 	m_fColorCorrectionFactorsNull{ 0 }
 {
+	m_pVectorImage = pVectorImage;
 	if (nChannels == 3 || nChannels == 4) {
 		m_pOrigPixels = pPixels;
 		m_nOriginalChannels = nChannels;
@@ -192,6 +194,8 @@ CJPEGImage::~CJPEGImage(void) {
 	m_pCachedProcessedHistogram = NULL;
 	delete m_pRawMetadata;
 	m_pRawMetadata = NULL;
+	delete m_pVectorImage;
+	m_pVectorImage = NULL;
 }
 
 bool CJPEGImage::CanUseLosslessJPEGTransformations() {
@@ -299,6 +303,9 @@ void CJPEGImage::FreeUnsharpMaskResources() {
 }
 
 bool CJPEGImage::ApplyUnsharpMaskToOriginalPixels(const CUnsharpMaskParams & unsharpMaskParams) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	InvalidateAllCachedPixelData();
 
 	double dStartTime = Helpers::GetExactTickCount();
@@ -325,6 +332,9 @@ bool CJPEGImage::ApplyUnsharpMaskToOriginalPixels(const CUnsharpMaskParams & uns
 }
 
 bool CJPEGImage::RotateOriginalPixels(double dRotation, bool bAutoCrop, bool bKeepAspectRatio) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	InvalidateAllCachedPixelData();
 
 	CPoint offset;
@@ -348,6 +358,9 @@ bool CJPEGImage::RotateOriginalPixels(double dRotation, bool bAutoCrop, bool bKe
 }
 
 bool CJPEGImage::TrapezoidOriginalPixels(const CTrapezoid& trapezoid, bool bAutoCrop, bool bKeepAspectRatio) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	InvalidateAllCachedPixelData();
 
 	int nXStart, nXEnd;
@@ -389,6 +402,9 @@ bool CJPEGImage::TrapezoidOriginalPixels(const CTrapezoid& trapezoid, bool bAuto
 }
 
 bool CJPEGImage::ResizeOriginalPixels(EResizeFilter filter, CSize newSize) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	int newWidth = newSize.cx, newHeight = newSize.cy;
 	if (newWidth <= 0 || newHeight <= 0) {
 		return false;
@@ -600,6 +616,13 @@ void* CJPEGImage::Resample(CSize fullTargetSize, CSize clippingSize, CPoint targ
 
 	if (fullTargetSize.cx > 65535 || fullTargetSize.cy > 65535) return NULL;
 
+	if (m_pVectorImage != NULL) {
+		// Vector images are always rasterized fresh from their source at the
+		// requested target resolution (clipped to the visible area).
+		return CVectorReader::Render(m_pVectorImage, fullTargetSize, clippingSize, targetOffset,
+			CSettingsProvider::This().ColorTransparency());
+	}
+
 	if (GetProcessingFlag(eProcFlags, PFLAG_HighQualityResampling) && 
 		!(eResizeType == NoResize && (filter == Filter_Downsampling_Best_Quality || filter == Filter_Downsampling_No_Aliasing))) {
 		if (SupportsSIMD(cpu)) {
@@ -668,6 +691,11 @@ CPoint CJPEGImage::ConvertOffset(CSize fullTargetSize, CSize clippingSize, CPoin
 }
 
 bool CJPEGImage::VerifyRotation(const CRotationParams& rotationParams) {
+	if (IsReadOnly()) {
+		// Vector images cannot be rotated destructively; ignore any requested rotation
+		// so that loading them never fails and the source stays untouched.
+		return true;
+	}
 	// First integer rotation (fast)
 	int nDiff = ((rotationParams.Rotation - m_rotationParams.Rotation) + 360) % 360;
 	if (nDiff != 0) {
@@ -682,6 +710,9 @@ bool CJPEGImage::VerifyRotation(const CRotationParams& rotationParams) {
 }
 
 bool CJPEGImage::Rotate(int nRotation) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	double dStartTickCount = Helpers::GetExactTickCount();
 
 	// Rotation can only be done in 32 bpp
@@ -707,6 +738,9 @@ bool CJPEGImage::Rotate(int nRotation) {
 }
 
 bool CJPEGImage::Mirror(bool bHorizontally) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	double dStartTickCount = Helpers::GetExactTickCount();
 
 	// Rotation can only be done in 32 bpp
@@ -727,6 +761,9 @@ bool CJPEGImage::Mirror(bool bHorizontally) {
 }
 
 bool CJPEGImage::Crop(CRect cropRect) {
+	if (IsReadOnly()) {
+		return false;
+	}
 	// Cropping can only be done in 32 bpp
 	if (!ConvertSrcTo4Channels()) {
 		return false;
@@ -898,6 +935,10 @@ void CJPEGImage::SetFileDependentProcessParams(LPCTSTR sFileName, CProcessParams
 		}
 	}
 
+	if (IsReadOnly()) {
+		// Vector images cannot be rotated, ignore rotation parameters from ParamDB or kept params
+		pParams->RotationParams = CRotationParams(0);
+	}
 	m_nInitialRotation = pParams->RotationParams.Rotation;
 	m_dInitialZoom = pParams->Zoom;
 	m_initialOffsets = pParams->Offsets;
@@ -931,6 +972,13 @@ void* CJPEGImage::GetDIBInternal(CSize fullTargetSize, CSize clippingSize, CPoin
 						 const CImageProcessingParams & imageProcParams, EProcessingFlags eProcFlags,
 						 const CUnsharpMaskParams * pUnsharpMaskParams, const CTrapezoid * pTrapezoid,
 						 double dRotation, bool bShowGrid, bool &bParametersChanged) {
+
+	if (IsReadOnly()) {
+		// Read-only vector images do not support destructive transforms or sharpening.
+		dRotation = 0.0;
+		pTrapezoid = NULL;
+		pUnsharpMaskParams = NULL;
+	}
 
 	if (fabs(dRotation) > 1e-6 && GetProcessingFlag(eProcFlags, PFLAG_HighQualityResampling)) {
 		assert(false);
@@ -999,7 +1047,7 @@ void* CJPEGImage::GetDIBInternal(CSize fullTargetSize, CSize clippingSize, CPoin
 
 		// If we only pan, we can resample far more efficiently by only calculating the newly visible areas
 		bool bPanningOnly = !m_bFirstReprocessing && !bMustResampleProcessings && !bTargetSizeChanged && !bMustResampleQuality && 
-			!bMustResampleRotation && !bShowGrid && pTrapezoid == NULL;
+			!bMustResampleRotation && !bShowGrid && pTrapezoid == NULL && m_pVectorImage == NULL;
 		m_bFirstReprocessing = false;
 		if (bPanningOnly && pUnsharpMaskParams == NULL) {
 			ResampleWithPan(m_pDIBPixels, m_pDIBPixelsLUTProcessed, fullTargetSize, clippingSize, targetOffset, 

@@ -770,8 +770,12 @@ LRESULT CMainDlg::OnLButtonDown(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM lParam,
 				m_nCapturedX = m_nMouseX; m_nCapturedY = m_nMouseY;
 			} else if ((bCtrl || bHandleByCropping || (!bDraggingRequired && m_bDefaultSelectionMode)) && !bTransformPanelShown) {
 				// always go into selection/crop when in the right state and CTRL held down, otherwise it depends on the DefaultSelectionMode setting
-				m_bSelectZoom = bShift;  // if shift, go into select-to-zoom mode (no crop popup)
-				m_pCropCtl->StartCropping(pointClicked.x, pointClicked.y);
+				bool bReadOnlyImage = m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly();
+				if (!bReadOnlyImage || bShift) {
+					// Read-only vector images cannot be cropped; shift selection-to-zoom is still allowed
+					m_bSelectZoom = bShift;  // if shift, go into select-to-zoom mode (no crop popup)
+					m_pCropCtl->StartCropping(pointClicked.x, pointClicked.y);
+				}
 			} else if (bDraggingRequired && !bTransformPanelShown) {
 				StartDragging(pointClicked.x, pointClicked.y, false);
 			} 
@@ -1209,6 +1213,15 @@ LRESULT CMainDlg::OnContextMenu(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM lParam,
 
 	if (!bCanDoLosslessJPEGTransform) ::EnableMenuItem(hMenuTrackPopup, SUBMENU_POS_TRANSFORM_LOSSLESS, MF_BYPOSITION | MF_GRAYED);
 
+	if (m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly()) {
+		// Vector images are read-only: no saving and no destructive editing
+		::EnableMenuItem(hMenuTrackPopup, IDM_SAVE, MF_BYCOMMAND | MF_GRAYED);
+		::EnableMenuItem(hMenuTrackPopup, SUBMENU_POS_TRANSFORM, MF_BYPOSITION | MF_GRAYED);
+		::EnableMenuItem(hMenuTrackPopup, SUBMENU_POS_TRANSFORM_LOSSLESS, MF_BYPOSITION | MF_GRAYED);
+		::EnableMenuItem(hMenuModDate, IDM_TOUCH_IMAGE, MF_BYCOMMAND | MF_GRAYED);
+		::EnableMenuItem(hMenuModDate, IDM_TOUCH_IMAGE_EXIF, MF_BYCOMMAND | MF_GRAYED);
+	}
+
 	if (m_pCurrentImage == NULL) {
 		::EnableMenuItem(hMenuTrackPopup, IDM_SAVE, MF_BYCOMMAND | MF_GRAYED);
 		::EnableMenuItem(hMenuTrackPopup, IDM_RELOAD, MF_BYCOMMAND | MF_GRAYED);
@@ -1329,6 +1342,39 @@ bool CMainDlg::CloseHelpDlg() {
 void CMainDlg::ExecuteCommand(int nCommand) {
 	CSettingsProvider& sp = CSettingsProvider::This();
 	InvalidateHelpDlg();
+	if (m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly()) {
+		bool bEditCommand = (nCommand >= IDM_CROPMODE_FREE && nCommand <= IDM_CROPMODE_USER);
+		switch (nCommand) {
+			case IDM_SAVE:
+			case IDM_SAVE_SCREEN:
+			case IDM_SAVE_ALLOW_NO_PROMPT:
+			case IDM_ROTATE_90:
+			case IDM_ROTATE_270:
+			case IDM_ROTATE:
+			case IDM_CHANGESIZE:
+			case IDM_PERSPECTIVE:
+			case IDM_MIRROR_H:
+			case IDM_MIRROR_V:
+			case IDM_CROP_SEL:
+			case IDM_LOSSLESS_CROP_SEL:
+			case IDM_ROTATE_90_LOSSLESS:
+			case IDM_ROTATE_90_LOSSLESS_CONFIRM:
+			case IDM_ROTATE_270_LOSSLESS:
+			case IDM_ROTATE_270_LOSSLESS_CONFIRM:
+			case IDM_ROTATE_180_LOSSLESS:
+			case IDM_MIRROR_H_LOSSLESS:
+			case IDM_MIRROR_V_LOSSLESS:
+			case IDM_TOUCH_IMAGE:
+			case IDM_TOUCH_IMAGE_EXIF:
+				bEditCommand = true;
+				break;
+			default:
+				break;
+		}
+		if (bEditCommand) {
+			return;
+		}
+	}
 	switch (nCommand) {
 		case IDM_HELP:
 			if (m_pHelpDlg == NULL || m_pHelpDlg->IsDestroyed()) {
@@ -2175,7 +2221,7 @@ void CMainDlg::OpenFile(LPCTSTR sFileName, bool bAfterStartup) {
 }
 
 bool CMainDlg::SaveImage(bool bFullSize) {
-	if (m_bMovieMode) {
+	if (m_bMovieMode || (m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly())) {
 		return false;
 	}
 
@@ -2227,7 +2273,7 @@ bool CMainDlg::SaveImage(bool bFullSize) {
 }
 
 bool CMainDlg::SaveImageNoPrompt(LPCTSTR sFileName, bool bFullSize) {
-	if (m_bMovieMode) {
+	if (m_bMovieMode || (m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly())) {
 		return false;
 	}
 
@@ -2994,6 +3040,14 @@ void CMainDlg::AfterNewImageLoaded(bool bSynchronize, bool bAfterStartup, bool n
 	m_pDirectoryWatcher->SetCurrentFile(CurrentFileName(false));
 	if (!m_bIsAnimationPlaying) m_pNavPanelCtl->HideNavPanelTemporary();
 	m_pPanelMgr->AfterNewImageLoaded();
+	if (m_pCurrentImage != NULL && m_pCurrentImage->IsReadOnly()) {
+		// Vector images are read-only, close any editing/transform panels left open
+		if (m_pRotationPanelCtl->IsVisible()) m_pRotationPanelCtl->SetVisible(false);
+		if (m_pTiltCorrectionPanelCtl->IsVisible()) m_pTiltCorrectionPanelCtl->SetVisible(false);
+		if (m_pUnsharpMaskPanelCtl->IsVisible()) m_pUnsharpMaskPanelCtl->SetVisible(false);
+		m_nRotation = 0;
+		m_nUserRotation = 0;
+	}
 	m_pCropCtl->AbortCropping();
 	if (m_pCurrentImage != NULL) m_pCropCtl->SetImageSize(m_pCurrentImage->OrigSize()); // inform CropCtl of the image size for CropImageAR
 	m_pPrintImage->ClearOffsets();

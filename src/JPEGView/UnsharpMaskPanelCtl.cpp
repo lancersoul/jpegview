@@ -69,7 +69,7 @@ bool CUnsharpMaskPanelCtl::OnKeyDown(unsigned int nVirtualKey, bool bShift, bool
 }
 
 void CUnsharpMaskPanelCtl::StartUnsharpMaskPanel() {
-	if (CurrentImage() == NULL) {
+	if (CurrentImage() == NULL || CurrentImage()->IsReadOnly()) {
 		return;
 	}
 	m_pMainDlg->ResetZoomTo100Percents(false);

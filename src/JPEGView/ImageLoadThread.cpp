@@ -40,7 +40,7 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 	if ((fptr = _tfopen(sFileName, _T("rb"))) == NULL) {
 		return IF_Unknown;
 	}
-	unsigned char header[64];
+	unsigned char header[64] = { 0 };
 	int nSize = (int)fread((void*)header, 1, sizeof(header), fptr);
 	fclose(fptr);
 	if (nSize < 2) {
@@ -67,29 +67,31 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 		return IF_METAFILE;
 	}
 	// Placeable and standard WMF headers.
-	unsigned int nWMFMarker = (unsigned int)header[0] | ((unsigned int)header[1] << 8) |
-		((unsigned int)header[2] << 16) | ((unsigned int)header[3] << 24);
-	if (nWMFMarker == 0x9AC6CDD7 || (header[0] == 0x01 && header[1] == 0x00 && header[2] == 0x09 && header[3] == 0x00)) {
-		return IF_METAFILE;
+	if (nSize >= 4) {
+		unsigned int nWMFMarker = (unsigned int)header[0] | ((unsigned int)header[1] << 8) |
+			((unsigned int)header[2] << 16) | ((unsigned int)header[3] << 24);
+		if (nWMFMarker == 0x9AC6CDD7 || (header[0] == 0x01 && header[1] == 0x00 && header[2] == 0x09 && header[3] == 0x00)) {
+			return IF_METAFILE;
+		}
 	}
 
 	if (header[0] == 0x42 && header[1] == 0x4d) {
 		return IF_WindowsBMP;
 	} else if (header[0] == 0xff && header[1] == 0xd8) {
 		return IF_JPEG;
-	} else if (header[0] == 0x89 && header[1] == 'P' && header[2] == 'N' && header[3] == 'G' &&
+	} else if (nSize >= 8 && header[0] == 0x89 && header[1] == 'P' && header[2] == 'N' && header[3] == 'G' &&
 		header[4] == 0x0d && header[5] == 0x0a && header[6] == 0x1a && header[7] == 0x0a) {
 		return IF_PNG;
-	} else if (header[0] == 'G' && header[1] == 'I' && header[2] == 'F' && header[3] == '8' &&
+	} else if (nSize >= 6 && header[0] == 'G' && header[1] == 'I' && header[2] == 'F' && header[3] == '8' &&
 		(header[4] == '7' || header[4] == '9') && header[5] == 'a') {
 		return IF_GIF;
 	} else if (nSize >= 12 && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
 		header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P') {
 		return IF_WEBP;
-	} else if ((header[0] == 0xff && header[1] == 0x0a) ||
+	} else if ((nSize >= 2 && header[0] == 0xff && header[1] == 0x0a) ||
 		(nSize >= 12 && memcmp(header, "\x00\x00\x00\x0cJXL\x20\x0d\x0a\x87\x0a", 12) == 0)) {
 		return IF_JXL;
-	} else if (nSize >= 8 && !memcmp(header + 4, "ftyp", 4)) {
+	} else if (nSize >= 12 && !memcmp(header + 4, "ftyp", 4)) {
 		// https://github.com/strukturag/libheif/issues/83
 		// https://github.com/strukturag/libheif/blob/ce1e4586b6222588c5afcd60c7ba9caa86bcc58c/libheif/heif.h#L602-L805
 
@@ -102,9 +104,9 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 		// Canon CR3
 		if (!memcmp(header+8, "crx ", 4))
 			return IF_CameraRAW;
-	} else if (header[0] == 'q' && header[1] == 'o' && header[2] == 'i' && header[3] == 'f') {
+	} else if (nSize >= 4 && header[0] == 'q' && header[1] == 'o' && header[2] == 'i' && header[3] == 'f') {
 		return IF_QOI;
-	} else if (header[0] == '8' && header[1] == 'B' && header[2] == 'P' && header[3] == 'S') {
+	} else if (nSize >= 4 && header[0] == '8' && header[1] == 'B' && header[2] == 'P' && header[3] == 'S') {
 		return IF_PSD;
 	}
 
@@ -116,7 +118,7 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 	} else if (nSize >= 8 && !memcmp(header + 4, "ftyp", 4)) {
 		// Unspecified encoding (possibly AVIF or HEIF): mif1, mif2, msf1, miaf, 1pic
 		return IF_AVIF;
-	} else if (!memcmp(header, "II*\0", 4) || !memcmp(header, "MM\0*", 4)) {
+	} else if (nSize >= 4 && (!memcmp(header, "II*\0", 4) || !memcmp(header, "MM\0*", 4))) {
 		// Must be checked after file extension to avoid classifying RAW as TIFF
 		// A few RAW image formats use TIFF as the container
 		// ex: CR2 - http://lclevy.free.fr/cr2/#key_info
@@ -1129,11 +1131,32 @@ void CImageLoadThread::ProcessReadWICRequest(CRequest* request) {
 
 void CImageLoadThread::ProcessReadVectorRequest(CRequest* request) {
 	EImageFormat eImageFormat = GetImageFormat(request->FileName);
-	int nWidth = 0, nHeight = 0;
-	void* pDIB = CVectorReader::Load(request->FileName, eImageFormat, request->ProcessParams,
-		CSettingsProvider::This().ColorTransparency(), nWidth, nHeight);
-	if (pDIB != NULL) {
-		request->Image = new CJPEGImage(nWidth, nHeight, pDIB, NULL, 4, 0, eImageFormat, false, 0, 1, 0);
+	CVectorImage* pVectorImage = NULL;
+	void* pPixels = NULL;
+	try {
+		pVectorImage = CVectorReader::Open(request->FileName, eImageFormat);
+		if (pVectorImage == NULL) {
+			return;
+		}
+		CSize screenSize = request->ProcessParams.MonitorSize;
+		if (screenSize.cx <= 0 || screenSize.cy <= 0) {
+			screenSize = CSize(request->ProcessParams.TargetWidth, request->ProcessParams.TargetHeight);
+		}
+		CSize baseSize = CVectorReader::GetInitialSize(pVectorImage, screenSize);
+		pPixels = CVectorReader::RenderFull(pVectorImage, baseSize, CSettingsProvider::This().ColorTransparency());
+		if (pPixels == NULL) {
+			delete pVectorImage;
+			return;
+		}
+		request->Image = new CJPEGImage(baseSize.cx, baseSize.cy, pPixels, NULL, 4, 0, eImageFormat,
+			false, 0, 1, 0, NULL, false, NULL, pVectorImage);
+	} catch (...) {
+		// Ownership may already have been transferred to CJPEGImage at this point
+		if (request->Image == NULL) {
+			delete[] (unsigned char*)pPixels;
+			delete pVectorImage;
+		}
+		request->ExceptionError = true;
 	}
 }
 

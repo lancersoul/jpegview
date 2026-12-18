@@ -352,6 +352,9 @@ static bool SaveGDIPlus(LPCTSTR sFileName, EImageFormat eFileFormat, void* pData
 
 bool CSaveImage::SaveImage(LPCTSTR sFileName, CJPEGImage * pImage, const CImageProcessingParams& procParams,
 			 EProcessingFlags eFlags, bool bFullSize, bool bUseLosslessWEBP, bool bCreateParameterDBEntry) {
+	if (pImage == NULL || pImage->IsReadOnly()) {
+		return false;
+	}
 	pImage->EnableDimming(false);
 
 	CSize imageSize;
