@@ -220,7 +220,7 @@ public:
 		bool bOk = false;
 		{
 			Gdiplus::Bitmap bitmap(clippingSize.cx, clippingSize.cy, clippingSize.cx * 4,
-				Gdiplus::PixelFormat32bppRGB, pPixels);
+				PixelFormat32bppRGB, pPixels);
 			if (bitmap.GetLastStatus() == Gdiplus::Ok) {
 				Gdiplus::Graphics graphics(&bitmap);
 				if (graphics.GetLastStatus() == Gdiplus::Ok) {
@@ -289,7 +289,7 @@ CVectorImage* CVectorReader::Open(LPCTSTR sFileName, EImageFormat eImageFormat) 
 		}
 	} else if (eImageFormat == IF_METAFILE) {
 		try {
-			Gdiplus::Metafile* pMetafile = new(std::nothrow) Gdiplus::Metafile(sFileName, FALSE);
+			Gdiplus::Metafile* pMetafile = new Gdiplus::Metafile(sFileName);
 			if (pMetafile == NULL) {
 				return NULL;
 			}
