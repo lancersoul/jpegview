@@ -9,6 +9,10 @@ To compile JPEGView you need:
 - Windows Template Library (WTL), Version 8.1+ (http://sourceforge.net/projects/wtl/) installed to
   $(ProjectDir)..\..\deps\WTL-sf (This can be be automatically populated by cloning the submodule)
 
+NanoSVG (zlib license) is vendored under src/JPEGView/nanosvg for SVG/SVGZ rendering,
+no extra download or submodule is required. EMF/WMF rendering uses GDI+ and zlib
+is used for SVGZ; both libraries are already part of the project dependencies.
+
 
 To compile the MSI installer, you need:
 - WiX Toolset v3.11 or later (https://wixtoolset.org/releases/)
