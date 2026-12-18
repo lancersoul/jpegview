@@ -773,8 +773,12 @@ EImageFormat GetImageFormat(LPCTSTR sFileName) {
 			return IF_TGA;
 		} else if (_tcsicmp(sEnding, _T("QOI")) == 0) {
 			return IF_QOI;
-		} else if (_tcsicmp(sEnding, _T("PSD")) == 0) {
+		} else if (_tcsicmp(sEnding, _T("PSD")) == 0 || _tcsicmp(sEnding, _T("PSB")) == 0) {
 			return IF_PSD;
+		} else if (_tcsicmp(sEnding, _T("SVG")) == 0 || _tcsicmp(sEnding, _T("SVGZ")) == 0) {
+			return IF_SVG;
+		} else if (_tcsicmp(sEnding, _T("EMF")) == 0 || _tcsicmp(sEnding, _T("WMF")) == 0) {
+			return IF_METAFILE;
 		} else if (IsInFileEndingList(CSettingsProvider::This().FilesProcessedByWIC(), sEnding)) {
 			return IF_WIC;
 		} else if (IsInFileEndingList(CSettingsProvider::This().FileEndingsRAW(), sEnding)) {

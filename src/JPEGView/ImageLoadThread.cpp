@@ -21,6 +21,7 @@
 #include "WEBPWrapper.h"
 #include "QOIWrapper.h"
 #include "PSDWrapper.h"
+#include "VectorWrapper.h"
 #include "MaxImageDef.h"
 
 
@@ -39,11 +40,37 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 	if ((fptr = _tfopen(sFileName, _T("rb"))) == NULL) {
 		return IF_Unknown;
 	}
-	unsigned char header[16];
-	int nSize = (int)fread((void*)header, 1, 16, fptr);
+	unsigned char header[64];
+	int nSize = (int)fread((void*)header, 1, sizeof(header), fptr);
 	fclose(fptr);
 	if (nSize < 2) {
 		return IF_Unknown;
+	}
+
+	// SVG: an optional UTF-8 BOM and whitespace may precede <?xml or <svg.
+	int nOffset = 0;
+	if (nSize >= 3 && header[0] == 0xEF && header[1] == 0xBB && header[2] == 0xBF) {
+		nOffset = 3;
+	}
+	while (nOffset < nSize && (header[nOffset] == ' ' || header[nOffset] == '\t' ||
+		header[nOffset] == '\r' || header[nOffset] == '\n')) {
+		nOffset++;
+	}
+	if ((nSize - nOffset >= 5 && memcmp(header + nOffset, "<?xml", 5) == 0) ||
+		(nSize - nOffset >= 4 && memcmp(header + nOffset, "<svg", 4) == 0)) {
+		return IF_SVG;
+	}
+
+	// EMF starts with a 1 DWORD type, followed by the " EMF" signature at offset 40.
+	if (nSize >= 44 && header[0] == 0x01 && header[1] == 0x00 && header[2] == 0x00 && header[3] == 0x00 &&
+		memcmp(header + 40, " EMF", 4) == 0) {
+		return IF_METAFILE;
+	}
+	// Placeable and standard WMF headers.
+	unsigned int nWMFMarker = (unsigned int)header[0] | ((unsigned int)header[1] << 8) |
+		((unsigned int)header[2] << 16) | ((unsigned int)header[3] << 24);
+	if (nWMFMarker == 0x9AC6CDD7 || (header[0] == 0x01 && header[1] == 0x00 && header[2] == 0x09 && header[3] == 0x00)) {
+		return IF_METAFILE;
 	}
 
 	if (header[0] == 0x42 && header[1] == 0x4d) {
@@ -56,13 +83,13 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 	} else if (header[0] == 'G' && header[1] == 'I' && header[2] == 'F' && header[3] == '8' &&
 		(header[4] == '7' || header[4] == '9') && header[5] == 'a') {
 		return IF_GIF;
-	} else if (header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
+	} else if (nSize >= 12 && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
 		header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P') {
 		return IF_WEBP;
 	} else if ((header[0] == 0xff && header[1] == 0x0a) ||
-		memcmp(header, "\x00\x00\x00\x0cJXL\x20\x0d\x0a\x87\x0a", 12) == 0) {
+		(nSize >= 12 && memcmp(header, "\x00\x00\x00\x0cJXL\x20\x0d\x0a\x87\x0a", 12) == 0)) {
 		return IF_JXL;
-	} else if (!memcmp(header+4, "ftyp", 4)) {
+	} else if (nSize >= 8 && !memcmp(header + 4, "ftyp", 4)) {
 		// https://github.com/strukturag/libheif/issues/83
 		// https://github.com/strukturag/libheif/blob/ce1e4586b6222588c5afcd60c7ba9caa86bcc58c/libheif/heif.h#L602-L805
 
@@ -86,7 +113,7 @@ static EImageFormat GetImageFormat(LPCTSTR sFileName) {
 
 	if (eImageFormat != IF_Unknown) {
 		return eImageFormat;
-	} else if (!memcmp(header+4, "ftyp", 4)) {
+	} else if (nSize >= 8 && !memcmp(header + 4, "ftyp", 4)) {
 		// Unspecified encoding (possibly AVIF or HEIF): mif1, mif2, msf1, miaf, 1pic
 		return IF_AVIF;
 	} else if (!memcmp(header, "II*\0", 4) || !memcmp(header, "MM\0*", 4)) {
@@ -385,6 +412,15 @@ void CImageLoadThread::ProcessRequest(CRequestBase& request) {
 			DeleteCachedJxlDecoder();
 			DeleteCachedAvifDecoder();
 			ProcessReadWICRequest(&rq);
+			break;
+		case IF_SVG:
+		case IF_METAFILE:
+			DeleteCachedGDIBitmap();
+			DeleteCachedWebpDecoder();
+			DeleteCachedPngDecoder();
+			DeleteCachedJxlDecoder();
+			DeleteCachedAvifDecoder();
+			ProcessReadVectorRequest(&rq);
 			break;
 		default:
 			// try with GDI+
@@ -1088,6 +1124,16 @@ void CImageLoadThread::ProcessReadWICRequest(CRequest* request) {
 		}
 	} catch (...) {
 		// fatal error in WIC
+	}
+}
+
+void CImageLoadThread::ProcessReadVectorRequest(CRequest* request) {
+	EImageFormat eImageFormat = GetImageFormat(request->FileName);
+	int nWidth = 0, nHeight = 0;
+	void* pDIB = CVectorReader::Load(request->FileName, eImageFormat, request->ProcessParams,
+		CSettingsProvider::This().ColorTransparency(), nWidth, nHeight);
+	if (pDIB != NULL) {
+		request->Image = new CJPEGImage(nWidth, nHeight, pDIB, NULL, 4, 0, eImageFormat, false, 0, 1, 0);
 	}
 }
 
