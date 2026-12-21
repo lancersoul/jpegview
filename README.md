@@ -1,4 +1,4 @@
-[![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue)](./LICENSE.txt) [![OS Support](https://img.shields.io/badge/Windows-XP%20%7C%207%20%7C%208%20%7C%2010%20%7C%2011-blue)](#)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue)](./LICENSE.txt) [![GitHub Release](https://img.shields.io/github/v/release/lancersoul/jpegview)](https://github.com/lancersoul/jpegview/releases) [![Build and Release](https://github.com/lancersoul/jpegview/actions/workflows/release.yml/badge.svg)](https://github.com/lancersoul/jpegview/actions/workflows/release.yml) [![OS Support](https://img.shields.io/badge/Windows-XP%20%7C%207%20%7C%208%20%7C%2010%20%7C%2011-blue)](#)
 
 # JPEGView - Image Viewer and Editor
 
@@ -43,32 +43,30 @@ Basic on-the-fly image processing is provided - allowing adjusting typical param
 * Basic image processing tools can be applied realtime during viewing
 * Movie/Slideshow mode - to play folder of JPEGs as movie
 
-## AI-Assisted Modifications
+## AI Assistance
 
-> **Disclosure:** The modifications in this fork were produced with AI assistance. 本仓库的修改由 AI 制作。
-
-This fork (`lancersoul/jpegview`) contains changes authored with the assistance of an AI coding agent under human direction and review:
-
-* **AI agent / model:** WorkBuddy AI agent, DeepSeek-V4.1-Flash
-* **Date:** December 2026
-* **Branch:** `feat/vector-image-support`
-* **Scope of changes:**
-  * Vector image support: SVG/SVGZ (rendered by the bundled LunaSVG/PlutoVG) and EMF/WMF (rendered via GDI+), with on-demand re-rasterization on zoom/pan and read-only protection (no editing or saving).
-  * Bundled third-party components: LunaSVG 3.5.0 and PlutoVG 1.3.3 (MIT license), and zlib 1.3 headers (zlib license). Their original license files are kept in the repository under `src/JPEGView/lunasvg/` and `src/JPEGView/libpng-apng/include/`.
-  * Fixes: SVG `<text>`/CJK font fallback rendering, SVGZ gzip decompression, INI settings loading, and build/project file updates.
-* **Provenance:** AI involvement is recorded in the commit history with an `AI-Assisted-By` trailer. The human maintainer remains responsible for reviewing, building, testing and accepting these changes.
-
-Upstream authorship and licensing of JPEGView (GPL v2) are unchanged.
+> **Note:** Changes in this fork were developed with AI assistance (WorkBuddy AI agent, DeepSeek-V4.1-Flash) under human review. 本仓库的修改由 AI 协助完成。
 
 # Installation
 
-This repository is a personal fork and does **not** publish official binaries, an installer, or package-manager releases. It is not submitted to WinGet, PortableApps, Scoop, Chocolatey or Npackd, and no prebuilt MSI/ZIP is provided in this repository.
+Prebuilt releases are built and published automatically by GitHub Actions. This fork is not submitted to WinGet, PortableApps, Scoop, Chocolatey or Npackd.
+
+## Prebuilt releases
+
+Download the latest files from the [Releases page](https://github.com/lancersoul/jpegview/releases):
+
+* `JPEGView64_en-us_<version>.msi` - 64-bit Windows installer
+* `JPEGView32_en-us_<version>.msi` - 32-bit Windows installer
+* `JPEGView_<version>.zip` - portable package containing `JPEGView64/`, `JPEGView32/` and documentation
+* `SHA256SUMS.txt` - SHA-256 checksums for the release files
+
+The installers are not code signed; verify the checksums before running them.
 
 ## Build from source
 
 Build the project yourself following [COMPILING.txt](COMPILING.txt). The build produces a portable `JPEGView.exe`; the `Config` folder and the bundled runtime DLLs need to be next to the executable.
 
-For the original project's official downloads and package-manager listings, see the upstream repository [sylikc/jpegview](https://github.com/sylikc/jpegview). Those builds do not contain the changes in this fork.
+For the original project's releases, see the upstream repository [sylikc/jpegview](https://github.com/sylikc/jpegview). Those builds do not contain the changes in this fork.
 
 ## System Requirements
 
@@ -77,7 +75,7 @@ For the original project's official downloads and package-manager listings, see 
 
 ## What's New
 
-* See the fork's commit history: [commits on master](https://github.com/lancersoul/jpegview/commits/master)
+* See the fork's release notes and commit history: [commits on main](https://github.com/lancersoul/jpegview/commits/main)
 * See [CHANGELOG.txt](CHANGELOG.txt) for the upstream release history.
 
 # Localization
