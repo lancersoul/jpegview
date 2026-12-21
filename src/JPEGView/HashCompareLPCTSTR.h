@@ -1,6 +1,6 @@
 #pragma once
 
-// For usage in stdext::hash_map, hash and compare of type LPCTSTR
+// Hash and equality helpers for LPCTSTR-keyed unordered maps
 class CHashCompareLPCTSTR
 {
 public:
