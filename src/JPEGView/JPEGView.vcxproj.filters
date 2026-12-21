@@ -294,6 +294,69 @@
     <ClCompile Include="VectorWrapper.cpp">
       <Filter>Source Files\Image Types</Filter>
     </ClCompile>
+    <ClCompile Include="lunasvg\source\graphics.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\lunasvg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgelement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svggeometryelement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svglayoutstate.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgpaintelement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgparser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgproperty.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgrenderstate.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgtextelement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-blend.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-canvas.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-font.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-math.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-raster.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-stroker.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-matrix.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-paint.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-path.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-rasterize.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-surface.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BasicProcessing.h">
@@ -569,11 +632,65 @@
     <ClInclude Include="VectorWrapper.h">
       <Filter>Header Files\Image Types</Filter>
     </ClInclude>
-    <ClInclude Include="nanosvg\nanosvg.h">
-      <Filter>Header Files\Image Types</Filter>
+    <ClInclude Include="lunasvg\include\lunasvg.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="nanosvg\nanosvgrast.h">
-      <Filter>Header Files\Image Types</Filter>
+    <ClInclude Include="lunasvg\source\graphics.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgelement.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svggeometryelement.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svglayoutstate.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgpaintelement.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgparserutils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgproperty.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgrenderstate.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\source\svgtextelement.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\include\plutovg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-math.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-raster.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-stroker.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-types.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-private.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-image-write.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-image.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-truetype.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-utils.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

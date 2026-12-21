@@ -69,12 +69,12 @@
     <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">obj\x86\$(Configuration)\</IntDir>
     <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</LinkIncremental>
     <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(IncludePath)</IncludePath>
+    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(ProjectDir)lunasvg\include;$(ProjectDir)lunasvg\plutovg\include;$(IncludePath)</IncludePath>
+    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(ProjectDir)lunasvg\include;$(ProjectDir)lunasvg\plutovg\include;$(IncludePath)</IncludePath>
     <LibraryPath Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)libjpeg-turbo\lib;$(ProjectDir)libwebp\lib;$(ProjectDir)libpng-apng\lib;$(LibraryPath)</LibraryPath>
     <LibraryPath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)libjpeg-turbo\lib64;$(ProjectDir)libwebp\lib64;$(ProjectDir)libpng-apng\lib64;$(LibraryPath)</LibraryPath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(IncludePath)</IncludePath>
+    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(ProjectDir)lunasvg\include;$(ProjectDir)lunasvg\plutovg\include;$(IncludePath)</IncludePath>
+    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)..\..\deps\WTL-sf\Include;$(ProjectDir)\libwebp\include;$(ProjectDir)libpng-apng\include;$(ProjectDir)lunasvg\include;$(ProjectDir)lunasvg\plutovg\include;$(IncludePath)</IncludePath>
     <LibraryPath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)libjpeg-turbo\lib;$(ProjectDir)libwebp\lib;$(ProjectDir)libpng-apng\lib;$(LibraryPath)</LibraryPath>
     <LibraryPath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)libjpeg-turbo\lib64;$(ProjectDir)libwebp\lib64;$(ProjectDir)libpng-apng\lib64;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
@@ -340,6 +340,71 @@
     <ClCompile Include="ProcessingThreadPool.cpp" />
     <ClCompile Include="QOIWrapper.cpp" />
     <ClCompile Include="VectorWrapper.cpp" />
+    <ClCompile Include="lunasvg\source\graphics.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\lunasvg.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgelement.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svggeometryelement.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svglayoutstate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgpaintelement.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgparser.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgproperty.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgrenderstate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\source\svgtextelement.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-blend.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-canvas.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-font.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Disabled</Optimization>
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Disabled</Optimization>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-math.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-raster.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-ft-stroker.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-matrix.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-paint.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-path.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-rasterize.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="lunasvg\plutovg\source\plutovg-surface.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="ReaderBMP.cpp" />
     <ClCompile Include="ReaderTGA.cpp" />
     <ClCompile Include="ResizeDlg.cpp" />
@@ -430,6 +495,26 @@
     <ClInclude Include="ProcessParams.h" />
     <ClInclude Include="QOIWrapper.h" />
     <ClInclude Include="VectorWrapper.h" />
+    <ClInclude Include="lunasvg\include\lunasvg.h" />
+    <ClInclude Include="lunasvg\source\graphics.h" />
+    <ClInclude Include="lunasvg\source\svgelement.h" />
+    <ClInclude Include="lunasvg\source\svggeometryelement.h" />
+    <ClInclude Include="lunasvg\source\svglayoutstate.h" />
+    <ClInclude Include="lunasvg\source\svgpaintelement.h" />
+    <ClInclude Include="lunasvg\source\svgparserutils.h" />
+    <ClInclude Include="lunasvg\source\svgproperty.h" />
+    <ClInclude Include="lunasvg\source\svgrenderstate.h" />
+    <ClInclude Include="lunasvg\source\svgtextelement.h" />
+    <ClInclude Include="lunasvg\plutovg\include\plutovg.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-math.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-raster.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-stroker.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-ft-types.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-private.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-image-write.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-image.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-stb-truetype.h" />
+    <ClInclude Include="lunasvg\plutovg\source\plutovg-utils.h" />
     <ClInclude Include="nanosvg\nanosvg.h" />
     <ClInclude Include="nanosvg\nanosvgrast.h" />
     <ClInclude Include="RawMetadata.h" />

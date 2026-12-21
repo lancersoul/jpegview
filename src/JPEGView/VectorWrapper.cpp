@@ -2,45 +2,19 @@
 #include "VectorWrapper.h"
 
 #include <math.h>
+#include <memory>
 #include <new>
 #include <stdint.h>
+#include <stdlib.h>
+#include <utility>
 #include <vector>
 #include <gdiplus.h>
 #include <zlib.h>
 
 #include "MaxImageDef.h"
 
-// NanoSVG uses a few C99 math functions that are not available under that name
-// in older MSVC headers. Shim them only while the implementation is compiled.
-#if defined(_MSC_VER)
-static inline float NanoSVGRound(float fValue) {
-	return (float)((fValue >= 0.0f) ? floor(fValue + 0.5f) : ceil(fValue - 0.5f));
-}
-static inline bool NanoSVGIsNaN(float fValue) {
-	return fValue != fValue;
-}
-#pragma warning(push)
-#pragma warning(disable: 4244) // conversion from float to int in NanoSVG
-#pragma push_macro("roundf")
-#pragma push_macro("isnan")
-#undef roundf
-#undef isnan
-#define roundf(x) NanoSVGRound(x)
-#define isnan(x) NanoSVGIsNaN(x)
-#endif
-
-#define NANOSVG_IMPLEMENTATION
-#include "nanosvg/nanosvg.h"
-#define NANOSVGRAST_IMPLEMENTATION
-#include "nanosvg/nanosvgrast.h"
-
-#if defined(_MSC_VER)
-#undef roundf
-#undef isnan
-#pragma pop_macro("roundf")
-#pragma pop_macro("isnan")
-#pragma warning(pop)
-#endif
+#define LUNASVG_BUILD_STATIC
+#include "lunasvg.h"
 
 namespace {
 
@@ -74,17 +48,29 @@ static bool ReadFile(LPCTSTR sFileName, std::vector<char>& data) {
 	if (nRead != (size_t)nFileSize) {
 		return false;
 	}
-	data[nRead] = '\0'; // nsvgParse() expects a null terminated string
+	data[nRead] = '\0'; // keep the buffer null terminated for safety
 	return true;
 }
 
+static voidpf ZlibAlloc(voidpf /*opaque*/, uInt nItems, uInt nSize) {
+	return calloc(nItems, nSize);
+}
+
+static void ZlibFree(voidpf /*opaque*/, voidpf pAddress) {
+	free(pAddress);
+}
+
 // SVGZ is plain SVG compressed with gzip. zlib is already linked for PNG support.
+// The linked zlib is built without default allocators (Z_SOLO), so provide them.
 static bool InflateGzip(const std::vector<char>& compressed, std::vector<char>& plain) {
 	if (compressed.size() == 0 || compressed.size() > 0xFFFFFFFFULL) {
 		return false;
 	}
 
 	z_stream stream = { 0 };
+	stream.zalloc = ZlibAlloc;
+	stream.zfree = ZlibFree;
+	stream.opaque = NULL;
 	if (inflateInit2(&stream, MAX_WBITS + 16) != Z_OK) {
 		return false;
 	}
@@ -131,44 +117,14 @@ static unsigned char* AllocRenderBuffer(CSize fullTargetSize, CSize clippingSize
 	return new(std::nothrow) unsigned char[nPixels * 4];
 }
 
-// NanoSVG returns non-premultiplied RGBA pixels. Internal JPEGView pixels are
-// 32 bpp BGRA (0xAARRGGBB), so blend on the background and reorder the channels.
-static uint32 BlendOnBackground(const unsigned char* pPixel, BYTE bgRed, BYTE bgGreen, BYTE bgBlue) {
-	int nAlpha = pPixel[3];
-	if (nAlpha == 255) {
-		return (uint32)pPixel[2] | ((uint32)pPixel[1] << 8) | ((uint32)pPixel[0] << 16) | 0xFF000000u;
-	}
-	int nInvAlpha = 255 - nAlpha;
-	int nRed = (pPixel[0] * nAlpha + bgRed * nInvAlpha + 127) / 255;
-	int nGreen = (pPixel[1] * nAlpha + bgGreen * nInvAlpha + 127) / 255;
-	int nBlue = (pPixel[2] * nAlpha + bgBlue * nInvAlpha + 127) / 255;
-	return (uint32)nBlue | ((uint32)nGreen << 8) | ((uint32)nRed << 16) | 0xFF000000u;
-}
-
-static void ConvertRGBAToDIBInPlace(unsigned char* pPixels, size_t nPixels, COLORREF background) {
-	BYTE bgRed = GetRValue(background);
-	BYTE bgGreen = GetGValue(background);
-	BYTE bgBlue = GetBValue(background);
-	uint32* pDIB = reinterpret_cast<uint32*>(pPixels);
-	for (size_t i = 0; i < nPixels; i++) {
-		unsigned char pixel[4] = { pPixels[i * 4], pPixels[i * 4 + 1], pPixels[i * 4 + 2], pPixels[i * 4 + 3] };
-		pDIB[i] = BlendOnBackground(pixel, bgRed, bgGreen, bgBlue);
-	}
-}
-
 class CSvgVectorImage : public CVectorImage {
 public:
-	explicit CSvgVectorImage(NSVGimage* pSVG) : m_pSVG(pSVG) {}
-	~CSvgVectorImage() override {
-		if (m_pSVG != NULL) {
-			nsvgDelete(m_pSVG);
-			m_pSVG = NULL;
-		}
-	}
+	CSvgVectorImage(std::unique_ptr<lunasvg::Document> document, double dWidth, double dHeight) :
+		m_document(std::move(document)), m_dWidth(dWidth), m_dHeight(dHeight) {}
 
 	void GetIntrinsicSize(double& dWidth, double& dHeight) const override {
-		dWidth = m_pSVG->width;
-		dHeight = m_pSVG->height;
+		dWidth = m_dWidth;
+		dHeight = m_dHeight;
 	}
 
 	void* Render(CSize fullTargetSize, CSize clippingSize, CPoint targetOffset, COLORREF background) const override {
@@ -177,23 +133,40 @@ public:
 		if (pPixels == NULL) {
 			return NULL;
 		}
-		NSVGrasterizer* pRasterizer = nsvgCreateRasterizer();
-		if (pRasterizer == NULL) {
+
+		// LunaSVG renders into ARGB32 premultiplied pixels, which is the same
+		// in-memory layout as JPEGView's 32 bpp BGRA DIB (0xAARRGGBB). Fill the
+		// clipping rectangle with the opaque background first, then let the
+		// renderer composite the vector (including text) on top of it.
+		try {
+			uint32 nBackground = 0xFF000000u | ((uint32)GetRValue(background) << 16) |
+				((uint32)GetGValue(background) << 8) | (uint32)GetBValue(background);
+			uint32* pDIB = reinterpret_cast<uint32*>(pPixels);
+			for (size_t i = 0; i < nPixels; i++) {
+				pDIB[i] = nBackground;
+			}
+
+			lunasvg::Bitmap bitmap(pPixels, clippingSize.cx, clippingSize.cy, clippingSize.cx * 4);
+			if (bitmap.isNull()) {
+				delete[] pPixels;
+				return NULL;
+			}
+
+			double dScale = min((double)fullTargetSize.cx / m_dWidth, (double)fullTargetSize.cy / m_dHeight);
+			lunasvg::Matrix matrix((float)dScale, 0.0f, 0.0f, (float)dScale,
+				(float)-(double)targetOffset.x, (float)-(double)targetOffset.y);
+			m_document->render(bitmap, matrix);
+			return pPixels;
+		} catch (...) {
 			delete[] pPixels;
 			return NULL;
 		}
-		float fScale = (float)min((double)fullTargetSize.cx / m_pSVG->width,
-			(double)fullTargetSize.cy / m_pSVG->height);
-		nsvgRasterize(pRasterizer, m_pSVG, -(float)targetOffset.x, -(float)targetOffset.y, fScale,
-			pPixels, clippingSize.cx, clippingSize.cy, clippingSize.cx * 4);
-		nsvgDeleteRasterizer(pRasterizer);
-
-		ConvertRGBAToDIBInPlace(pPixels, nPixels, background);
-		return pPixels;
 	}
 
 private:
-	NSVGimage* m_pSVG;
+	std::unique_ptr<lunasvg::Document> m_document;
+	double m_dWidth;
+	double m_dHeight;
 };
 
 class CMetafileVectorImage : public CVectorImage {
@@ -270,20 +243,20 @@ CVectorImage* CVectorReader::Open(LPCTSTR sFileName, EImageFormat eImageFormat) 
 				fileData.swap(plainData);
 			}
 
-			// nsvgParse() modifies its input, fileData is already null terminated.
-			NSVGimage* pSVG = nsvgParse(&fileData[0], "px", 96.0f);
-			if (pSVG == NULL) {
+			size_t nLength = fileData.size();
+			if (nLength > 0 && fileData[nLength - 1] == '\0') {
+				nLength--;
+			}
+			std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(&fileData[0], nLength);
+			if (!document) {
 				return NULL;
 			}
-			if (pSVG->shapes == NULL || !IsValidDimension(pSVG->width) || !IsValidDimension(pSVG->height)) {
-				nsvgDelete(pSVG);
+			double dWidth = document->width();
+			double dHeight = document->height();
+			if (!IsValidDimension(dWidth) || !IsValidDimension(dHeight)) {
 				return NULL;
 			}
-			CSvgVectorImage* pImage = new(std::nothrow) CSvgVectorImage(pSVG);
-			if (pImage == NULL) {
-				nsvgDelete(pSVG);
-			}
-			return pImage;
+			return new(std::nothrow) CSvgVectorImage(std::move(document), dWidth, dHeight);
 		} catch (...) {
 			return NULL;
 		}
