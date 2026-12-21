@@ -45,6 +45,23 @@ Basic on-the-fly image processing is provided - allowing adjusting typical param
 * Basic image processing tools can be applied realtime during viewing
 * Movie/Slideshow mode - to play folder of JPEGs as movie
 
+## AI-Assisted Modifications
+
+> **Disclosure:** The modifications in this fork were produced with AI assistance. 本仓库的修改由 AI 制作。
+
+This fork (`lancersoul/jpegview`) contains changes authored with the assistance of an AI coding agent under human direction and review:
+
+* **AI agent / model:** WorkBuddy AI agent, DeepSeek-V4.1-Flash
+* **Date:** December 2026
+* **Branch:** `feat/vector-image-support`
+* **Scope of changes:**
+  * Vector image support: SVG/SVGZ (rendered by the bundled LunaSVG/PlutoVG) and EMF/WMF (rendered via GDI+), with on-demand re-rasterization on zoom/pan and read-only protection (no editing or saving).
+  * Bundled third-party components: LunaSVG 3.5.0 and PlutoVG 1.3.3 (MIT license), and zlib 1.3 headers (zlib license). Their original license files are kept in the repository under `src/JPEGView/lunasvg/` and `src/JPEGView/libpng-apng/include/`.
+  * Fixes: SVG `<text>`/CJK font fallback rendering, SVGZ gzip decompression, INI settings loading, and build/project file updates.
+* **Provenance:** AI involvement is recorded in the commit history with an `AI-Assisted-By` trailer. The human maintainer remains responsible for reviewing, building, testing and accepting these changes.
+
+Upstream authorship and licensing of JPEGView (GPL v2) are unchanged.
+
 # Installation
 
 ## Official Releases
