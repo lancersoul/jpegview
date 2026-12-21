@@ -1,26 +1,22 @@
 name: Action - Setup WiX
-description: Action to set up WiX paths for candle.exe and light.exe in build environment
+description: Action to download and set up WiX Toolset v3.14 for MSBuild and candle/light
 runs:
   using: composite
   steps:
-    # https://gist.github.com/hibearpanda/d5b5b58bd319132ffd7af606ffa333fc
-    #  https://github.com/felixrieseberg/electron-wix-msi/issues/1#issuecomment-674598795
-    #  https://docs.github.com/en/free-pro-team@latest/actions/reference/workflow-commands-for-github-actions#adding-a-system-path
-    #  https://stackoverflow.com/a/64831469
-    #  https://github.community/t/set-path-for-wix-toolset-in-windows-runner/154708
-    - name: Set WiX paths for candle and light
-      shell: powershell
-      env:
-        WIX_PATH: ${{ env.wix }}
+    - name: Download and configure WiX Toolset v3.14
+      shell: pwsh
       run: |
-        #echo "$env:WIX_PATH\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-        # https://github.community/t/set-path-for-wix-toolset-in-windows-runner/154708/3
-        $env:Path += ";C:\Program Files (x86)\WiX Toolset v3.11\bin"
-        #echo "$env:PATH"
-        echo "$env:WIX_PATH"
-        # check that they're found (old way)
-        #where.exe candle.exe
-        #where.exe light.exe
-        # check where they're found, with all information
-        Get-Command candle.exe | Format-List
-        Get-Command light.exe | Format-List
+        $ErrorActionPreference = 'Stop'
+        $wix = Join-Path $env:RUNNER_TEMP 'wix314'
+        $candle = Join-Path $wix 'candle.exe'
+        if (-not (Test-Path $candle)) {
+          $zip = Join-Path $env:RUNNER_TEMP 'wix314-binaries.zip'
+          Invoke-WebRequest -Uri 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $zip
+          New-Item -ItemType Directory -Force -Path $wix | Out-Null
+          Expand-Archive -Path $zip -DestinationPath $wix -Force
+        }
+        "$wix" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        "WixInstallPath=$wix" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "WixToolPath=$wix" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "WixTargetsPath=$(Join-Path $wix 'wix.targets')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        Get-Command $candle | Format-List

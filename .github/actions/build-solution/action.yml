@@ -3,10 +3,9 @@ description: Action to build the solution and apply any customizations if reques
 
 inputs:
   patch-version:
-    description: Apply patch to the version labels to reflect the owner and sha of commit.
+    description: Apply patch to the version labels to reflect the owner and sha of commit. Set to 'false' for release builds.
     required: false
-    type: boolean
-    default: true
+    default: 'true'
 
   platform-arch:
     description: Architecture for building
@@ -18,6 +17,11 @@ inputs:
     required: true
     type: string
 
+  platform-toolset:
+    description: MSVC platform toolset to pass to MSBuild
+    required: false
+    default: 'v143'
+
 
 runs:
   using: composite
@@ -25,7 +29,7 @@ runs:
     - name: Setup Git Short SHA env var + Print GitHub commit/trigger info
       shell: powershell
       # the hacky way to get the sha1 short hash into a GH variable instead of powershell variable
-      # on Windows, unlike the help says, it's $env:GITHUB_ENV or else nothing works
+      # on Windows, unlike the help says, it is $env:GITHUB_ENV or else nothing works
       run: |
         # NOTE: this variable is used by other steps, like uploading artifacts
         echo "short_sha=$(git rev-parse --short "${{ github.sha }}")" >> $env:GITHUB_ENV
@@ -37,7 +41,7 @@ runs:
 
 
     - name: Replace resource vars
-      if: ${{ inputs.patch-version }}
+      if: ${{ inputs.patch-version != 'false' }}
       shell: powershell
       # Replace the version information for auto-GH builds so it's clear to me and others that this was not a formal release:
       # * replaces in JPEGView main window and About dialog
@@ -63,4 +67,4 @@ runs:
         IncludePath: ${{ env.include_path }}
       run: |
         echo (Optional) IncludePath: %IncludePath%
-        msbuild.exe /property:Platform=${{ inputs.platform-arch }} /property:configuration="${{ inputs.build-config }}" src\JPEGView.sln
+        msbuild.exe /m /property:Platform=${{ inputs.platform-arch }} /property:configuration="${{ inputs.build-config }}" /property:PlatformToolset=${{ inputs.platform-toolset }} src\JPEGView.sln
