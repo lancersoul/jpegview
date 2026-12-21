@@ -619,7 +619,7 @@ void* CJPEGImage::Resample(CSize fullTargetSize, CSize clippingSize, CPoint targ
 	if (m_pVectorImage != NULL) {
 		// Vector images are always rasterized fresh from their source at the
 		// requested target resolution (clipped to the visible area).
-		return CVectorReader::Render(m_pVectorImage, fullTargetSize, clippingSize, targetOffset,
+		return m_pVectorImage->Render(fullTargetSize, clippingSize, targetOffset,
 			CSettingsProvider::This().ColorTransparency());
 	}
 
