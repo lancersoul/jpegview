@@ -36,3 +36,21 @@ ipch/
 *.cachefile
 *.VC.db
 *.VC.VC.opendb
+
+# Packaging and release artifacts
+/dist/
+*.msi
+*.msp
+*.wixobj
+*.wixpdb
+*.zip
+*.7z
+*.log
+
+# Local workspace / AI assistant data
+.workbuddy/
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
